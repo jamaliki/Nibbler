@@ -1890,7 +1890,7 @@ fn connectivity_targets(
             attachment[b as usize] = false;
         }
     }
-    if snapshot.connections.iter().flatten().any(|&atom| atom < 0) {
+    if snapshot.unresolved_attachment {
         attachment.fill(false);
     }
     (pairs, orders, known, attachment)

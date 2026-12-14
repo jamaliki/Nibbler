@@ -114,7 +114,12 @@ pub(super) fn add(model: &PdbxModel, graph: &mut PreparedChemistry) -> Result<()
         } else {
             infer_order(graph, a, b)?
         };
-        graph.add_bond(a, b, bond_order, super::BondSource::StructConn)?;
+        let source = if kind == "metalc" {
+            super::BondSource::MetalCoordination
+        } else {
+            super::BondSource::StructConn
+        };
+        graph.add_bond(a, b, bond_order, source)?;
         if let Some(k) = graph.bond_index(a, b) {
             if let Some(id) = &values[0] {
                 graph.bonds[k].connection_ids.push(id.clone());

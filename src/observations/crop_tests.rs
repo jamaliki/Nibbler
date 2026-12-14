@@ -327,7 +327,7 @@ fn assert_same(actual: &CropPlans, expected: &CropPlans, label: &str) {
 
 /// Check the sweep plans of `layout` against `reference_plan`, bit for bit, and return the
 /// accepted and over-limit centre counts.
-fn check_sweep(layout: &Layout, size: usize) -> (usize, usize) {
+fn check_sweep(layout: &Layout, size: usize, exempt: bool) -> (usize, usize) {
     let positions: Vec<u8> = layout
         .positions
         .iter()
@@ -364,6 +364,10 @@ fn check_sweep(layout: &Layout, size: usize) -> (usize, usize) {
         view.chain_protein = protein.iter().map(|&value| value != 0).collect();
     }
     // These are the conditions under which the plan uses the sweep.
+    let counted: Vec<u8> = (0..view.chain_sizes.len())
+        .map(|id| u8::from(!exempt || id % 3 != 0))
+        .collect();
+    view.chain_counted = counted.iter().map(|&value| value != 0).collect();
     assert!(layout.positions.len() >= SWEEP_MIN_TOKENS.max(4 * size));
     assert!(Cells::build(&view).is_some());
     let mut results = Vec::new();
@@ -378,6 +382,7 @@ fn check_sweep(layout: &Layout, size: usize) -> (usize, usize) {
             minimum.as_deref(),
             protein,
             limits,
+            Some(&counted),
         )
         .unwrap();
         (view.token_limit, view.chain_limit) = limits.unwrap_or((u32::MAX, u32::MAX));
@@ -448,7 +453,7 @@ fn uncapped_full_scan_plans_reproduce_capped_plans() {
         let size = [50, 128, 256][trial % 3];
         let run = |limits| {
             plan_with_chain_policy(
-                &positions, &chains, &ligand, &usable, size, None, None, None, limits,
+                &positions, &chains, &ligand, &usable, size, None, None, None, limits, None,
             )
             .unwrap()
         };
@@ -476,7 +481,7 @@ fn rejects_reserved_ligand_limits() {
     let chains: Vec<u8> = (0..60).flat_map(|_| 0_i64.to_ne_bytes()).collect();
     let run = |limits| {
         plan_with_chain_policy(
-            &positions, &chains, &[0; 60], &[1; 60], 50, None, None, None, limits,
+            &positions, &chains, &[0; 60], &[1; 60], 50, None, None, None, limits, None,
         )
     };
     assert!(run(Some((u32::MAX, 9))).is_err());
@@ -526,7 +531,7 @@ fn sweep_matches_the_full_scan_on_ties_and_equal_coordinates() {
             policy: None,
         };
         for size in [50, 384, 512] {
-            accepted += check_sweep(&layout, size).0;
+            accepted += check_sweep(&layout, size, false).0;
         }
     }
     assert!(accepted > 5_000, "only {accepted} accepted centres");
@@ -576,7 +581,7 @@ fn sweep_skips_protein_free_blocks_exactly() {
             policy: Some((minimum, protein)),
         };
         for size in [50, 384, 512] {
-            let (accepted, over) = check_sweep(&layout, size);
+            let (accepted, over) = check_sweep(&layout, size, false);
             assert!(
                 accepted >= protein_rows,
                 "{accepted} accepted at size {size}"
@@ -610,9 +615,12 @@ fn sweep_proves_the_ligand_chain_limit_exactly() {
             policy: None,
         };
         for size in [50, 384, 512] {
-            let (accepted, over) = check_sweep(&layout, size);
+            let (accepted, over) = check_sweep(&layout, size, false);
             assert!(accepted + over > 0);
             over_count += over;
+            if size == 384 {
+                check_sweep(&layout, size, true);
+            }
         }
     }
     assert!(
@@ -649,7 +657,7 @@ fn reference_filter(view: &View, initial: &[(f32, usize)]) -> (Option<Vec<u64>>,
     for &index in &selected {
         if view.ligand[index] {
             ligand_count += 1;
-            ligand_chain[view.chains[index]] = true;
+            ligand_chain[view.chains[index]] = view.chain_counted[view.chains[index]];
         }
     }
     let ligand_chains = ligand_chain.into_iter().filter(|&value| value).count() as u32;

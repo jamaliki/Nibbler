@@ -89,6 +89,8 @@ pub enum BondSource {
     Component,
     /// A deposited connection supplied the bond.
     StructConn,
+    /// A deposited metalc record supplied a coordination edge.
+    MetalCoordination,
     /// Consecutive sequence sites supplied the bond.
     PolymerSequence,
     /// Product formation transferred this hydrogen.
