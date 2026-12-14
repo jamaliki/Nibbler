@@ -325,7 +325,7 @@ fn assert_same(actual: &CropPlans, expected: &CropPlans, label: &str) {
 
 /// Check the sweep plans of `layout` against `reference_plan`, bit for bit, and return the
 /// accepted and over-limit centre counts.
-fn check_sweep(layout: &Layout, size: usize) -> (usize, usize) {
+fn check_sweep(layout: &Layout, size: usize, exempt: bool) -> (usize, usize) {
     let positions: Vec<u8> = layout
         .positions
         .iter()
@@ -363,7 +363,7 @@ fn check_sweep(layout: &Layout, size: usize) -> (usize, usize) {
     }
     // These are the conditions under which the plan uses the sweep.
     let counted: Vec<u8> = (0..view.chain_sizes.len())
-        .map(|id| u8::from(id % 3 != 0))
+        .map(|id| u8::from(!exempt || id % 3 != 0))
         .collect();
     view.chain_counted = counted.iter().map(|&value| value != 0).collect();
     assert!(layout.positions.len() >= SWEEP_MIN_TOKENS.max(4 * size));
@@ -529,7 +529,7 @@ fn sweep_matches_the_full_scan_on_ties_and_equal_coordinates() {
             policy: None,
         };
         for size in [50, 384, 512] {
-            accepted += check_sweep(&layout, size).0;
+            accepted += check_sweep(&layout, size, false).0;
         }
     }
     assert!(accepted > 5_000, "only {accepted} accepted centres");
@@ -579,7 +579,7 @@ fn sweep_skips_protein_free_blocks_exactly() {
             policy: Some((minimum, protein)),
         };
         for size in [50, 384, 512] {
-            let (accepted, over) = check_sweep(&layout, size);
+            let (accepted, over) = check_sweep(&layout, size, false);
             assert!(
                 accepted >= protein_rows,
                 "{accepted} accepted at size {size}"
@@ -613,9 +613,12 @@ fn sweep_proves_the_ligand_chain_limit_exactly() {
             policy: None,
         };
         for size in [50, 384, 512] {
-            let (accepted, over) = check_sweep(&layout, size);
+            let (accepted, over) = check_sweep(&layout, size, false);
             assert!(accepted + over > 0);
             over_count += over;
+            if size == 384 {
+                check_sweep(&layout, size, true);
+            }
         }
     }
     assert!(

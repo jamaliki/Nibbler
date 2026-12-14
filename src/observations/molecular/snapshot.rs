@@ -755,6 +755,69 @@ impl Snapshot {
 mod tests {
     use super::*;
 
+    #[allow(clippy::unwrap_used)]
+    fn mask_fixture() -> CifDocument {
+        crate::cif::parse(b"data_mask\n_entry.id MASK\n\
+loop_\n_chem_comp_atom.comp_id\n_chem_comp_atom.atom_id\n_chem_comp_atom.type_symbol\n\
+_chem_comp_atom.charge\nZN ZN Zn 2\nGLY O O 0\n\
+loop_\n_atom_site.group_PDB\n_atom_site.id\n_atom_site.type_symbol\n_atom_site.label_atom_id\n\
+_atom_site.label_comp_id\n_atom_site.label_asym_id\n_atom_site.label_entity_id\n_atom_site.label_seq_id\n\
+_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n_atom_site.auth_seq_id\n\
+_atom_site.auth_comp_id\n_atom_site.auth_asym_id\n_atom_site.auth_atom_id\n_atom_site.pdbx_PDB_model_num\n_atom_site.occupancy\n\
+ATOM 1 O O GLY A 1 1 1 0 0 1 GLY A O 1 1\nHETATM 2 Zn ZN ZN B 2 . 3 0 0 2 ZN B ZN 1 1\n\
+loop_\n_struct_conn.id\n_struct_conn.conn_type_id\n_struct_conn.ptnr1_label_asym_id\n\
+_struct_conn.ptnr1_label_comp_id\n_struct_conn.ptnr1_label_seq_id\n_struct_conn.ptnr1_label_atom_id\n\
+_struct_conn.ptnr2_label_asym_id\n_struct_conn.ptnr2_label_comp_id\n_struct_conn.ptnr2_label_seq_id\n\
+_struct_conn.ptnr2_label_atom_id\nz metalc A GLY 1 O B ZN . ZN\n").unwrap()
+    }
+
+    #[test]
+    #[allow(clippy::unwrap_used)]
+    fn zero_order_masks_covalent_endpoints_only() {
+        use crate::pdbx::{BondSource, build_model, prepare_chemistry};
+        let doc = mask_fixture();
+        let source = crate::observations::source::read(&doc, 1).unwrap();
+        let graph = prepare_chemistry(&build_model(&doc).unwrap(), None, 1, None).unwrap();
+        let rows: Vec<_> = graph.atoms().iter().map(|atom| atom.source_row).collect();
+        let residues = Residues {
+            of_atom: vec![0, 1],
+            first: vec![0, 1],
+            canonical: vec![true, false],
+        };
+        let columns = Columns {
+            count: 16,
+            atomic_number: 0,
+            formal_charge: 1,
+            total_hydrogen: 4,
+            hybridization: 5,
+            formal_charge_known: 12,
+        };
+        let snapshot = |bonds: &[ProductBond]| {
+            Snapshot::read(
+                &source,
+                graph.atoms(),
+                bonds,
+                &rows,
+                &[[0; 16]; 2],
+                &residues,
+                &[true; 2],
+                columns,
+                String::new(),
+                &HashSet::new(),
+            )
+        };
+        let metal = snapshot(graph.bonds());
+        assert!(metal.bonds.is_empty());
+        assert_eq!(metal.connectivity_known, [true, true]);
+        assert_eq!(metal.connections.len(), 1);
+        let mut covalent = graph.bonds().to_vec();
+        covalent[0].source = BondSource::StructConn;
+        let unknown = snapshot(&covalent);
+        assert_eq!(unknown.bonds.len(), 1);
+        assert_eq!(unknown.bond_order_known, [false]);
+        assert_eq!(unknown.connectivity_known, [false, false]);
+    }
+
     #[test]
     fn fixed_labels_pad_to_eight_bytes_or_refuse() {
         let mut labels = Fixed::new(3);
