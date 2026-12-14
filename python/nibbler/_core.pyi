@@ -335,6 +335,7 @@ class ObservationPacker:
         chain_minimum: bytes | None = None,
         chain_protein: bytes | None = None,
         ligand_limits: tuple[int, int] | None = (64, 9),
+        chain_counted: bytes | None = None,
     ) -> tuple[dict[str, tuple[str, list[int], bytearray]], float]: ...
     def ligand_components(
         self, document: CifDocument, *, model: int = 1

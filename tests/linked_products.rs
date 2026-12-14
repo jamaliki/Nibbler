@@ -81,6 +81,10 @@ fn coordination_does_not_remove_hydrogens_or_change_charge() {
     assert_eq!(g.atoms()[s].hydrogen_count, Some(1));
     assert!(g.edits().is_empty());
     assert_eq!(order(&g, s, atom(&g, "L", "C")), 0);
+    assert!(g.bonds().iter().any(
+        |bond| bond.source == _core::pdbx::BondSource::MetalCoordination
+            && bond.connection_ids == ["link"]
+    ));
 }
 
 #[test]

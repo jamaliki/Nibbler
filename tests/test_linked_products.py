@@ -170,7 +170,8 @@ def test_coordinated_phosphoryl_product(product):
     assert order(graph, p, o) == 1
     assert oxygen["formal_charge"] == -1
     assert any(
-        edge["active"] and edge["order"] == 0 and o in edge["atom_indices"]
+        edge["active"] and edge["source"] == "metal_coordination"
+        and edge["order"] == 0 and o in edge["atom_indices"]
         for edge in graph["bonds"]
     )
 

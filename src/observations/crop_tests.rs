@@ -362,6 +362,10 @@ fn check_sweep(layout: &Layout, size: usize) -> (usize, usize) {
         view.chain_protein = protein.iter().map(|&value| value != 0).collect();
     }
     // These are the conditions under which the plan uses the sweep.
+    let counted: Vec<u8> = (0..view.chain_sizes.len())
+        .map(|id| u8::from(id % 3 != 0))
+        .collect();
+    view.chain_counted = counted.iter().map(|&value| value != 0).collect();
     assert!(layout.positions.len() >= SWEEP_MIN_TOKENS.max(4 * size));
     assert!(Cells::build(&view).is_some());
     let mut results = Vec::new();
@@ -376,6 +380,7 @@ fn check_sweep(layout: &Layout, size: usize) -> (usize, usize) {
             minimum.as_deref(),
             protein,
             limits,
+            Some(&counted),
         )
         .unwrap();
         (view.token_limit, view.chain_limit) = limits.unwrap_or((u32::MAX, u32::MAX));
@@ -446,7 +451,7 @@ fn uncapped_full_scan_plans_reproduce_capped_plans() {
         let size = [50, 128, 256][trial % 3];
         let run = |limits| {
             plan_with_chain_policy(
-                &positions, &chains, &ligand, &usable, size, None, None, None, limits,
+                &positions, &chains, &ligand, &usable, size, None, None, None, limits, None,
             )
             .unwrap()
         };
@@ -474,7 +479,7 @@ fn rejects_reserved_ligand_limits() {
     let chains: Vec<u8> = (0..60).flat_map(|_| 0_i64.to_ne_bytes()).collect();
     let run = |limits| {
         plan_with_chain_policy(
-            &positions, &chains, &[0; 60], &[1; 60], 50, None, None, None, limits,
+            &positions, &chains, &[0; 60], &[1; 60], 50, None, None, None, limits, None,
         )
     };
     assert!(run(Some((u32::MAX, 9))).is_err());
@@ -647,7 +652,7 @@ fn reference_filter(view: &View, initial: &[(f32, usize)]) -> (Option<Vec<u64>>,
     for &index in &selected {
         if view.ligand[index] {
             ligand_count += 1;
-            ligand_chain[view.chains[index]] = true;
+            ligand_chain[view.chains[index]] = view.chain_counted[view.chains[index]];
         }
     }
     let ligand_chains = ligand_chain.into_iter().filter(|&value| value).count() as u32;

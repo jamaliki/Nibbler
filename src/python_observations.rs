@@ -114,7 +114,7 @@ impl ObservationPacker {
 
     #[staticmethod]
     #[allow(clippy::too_many_arguments)]
-    #[pyo3(signature = (positions, chains, ligand, usable, *, crop_size=384, centre_eligible=None, chain_minimum=None, chain_protein=None, ligand_limits=Some(observations::crops::LIGAND_LIMITS)))]
+    #[pyo3(signature = (positions, chains, ligand, usable, *, crop_size=384, centre_eligible=None, chain_minimum=None, chain_protein=None, ligand_limits=Some(observations::crops::LIGAND_LIMITS), chain_counted=None))]
     fn crop_plans<'py>(
         py: Python<'py>,
         positions: &[u8],
@@ -126,6 +126,7 @@ impl ObservationPacker {
         chain_minimum: Option<&[u8]>,
         chain_protein: Option<&[u8]>,
         ligand_limits: Option<(u32, u32)>,
+        chain_counted: Option<&[u8]>,
     ) -> PyResult<(Bound<'py, PyDict>, f64)> {
         let value = py
             .detach(|| {
@@ -139,6 +140,7 @@ impl ObservationPacker {
                     chain_minimum,
                     chain_protein,
                     ligand_limits,
+                    chain_counted,
                 )
             })
             .map_err(PyValueError::new_err)?;

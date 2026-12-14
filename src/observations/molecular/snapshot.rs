@@ -21,6 +21,7 @@ pub(super) struct Snapshot {
     pub mask: Vec<bool>,
     pub is_protein: Vec<bool>,
     pub connections: Vec<[i64; 2]>,
+    pub unresolved_attachment: bool,
     pub connection_row: Vec<i64>,
     pub charge: Vec<f32>,
     pub charge_known: Vec<bool>,
@@ -301,6 +302,10 @@ impl Snapshot {
             occupancy,
             mask,
             is_protein,
+            unresolved_attachment: source
+                .connections
+                .iter()
+                .any(|edge| edge.kind.as_str() != "metalc" && edge.atoms.contains(&None)),
             connections: source
                 .connections
                 .iter()
@@ -357,7 +362,11 @@ impl Snapshot {
         let mut parents: Vec<(usize, bool)> = vec![(usize::MAX, false); count];
         for bond in bonds {
             let [first, second] = bond.atom_indices.map(|atom| mapping[atom]);
-            if !bond.active || first == usize::MAX || second == usize::MAX {
+            if !bond.active
+                || bond.source == crate::pdbx::BondSource::MetalCoordination
+                || first == usize::MAX
+                || second == usize::MAX
+            {
                 continue;
             }
             result.bonds.push([first as i64, second as i64]);

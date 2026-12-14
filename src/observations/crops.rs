@@ -49,6 +49,7 @@ struct View {
     center_eligible: Vec<bool>,
     chain_sizes: Vec<usize>,
     chain_ligand: Vec<bool>,
+    chain_counted: Vec<bool>,
     chain_minimum: Vec<usize>,
     chain_protein: Vec<bool>,
     size: usize,
@@ -134,6 +135,7 @@ impl View {
                 .collect(),
             chain_protein: chain_ligand.iter().map(|&ligand| !ligand).collect(),
             chain_ligand,
+            chain_counted: vec![true; chain_count],
             size,
             token_limit: LIGAND_LIMITS.0,
             chain_limit: LIGAND_LIMITS.1,
@@ -200,7 +202,7 @@ impl View {
             };
             if kept {
                 ligand_count += tally.ligands[chain] as u32;
-                ligand_chains += u32::from(tally.ligands[chain] > 0);
+                ligand_chains += u32::from(self.chain_counted[chain] && tally.ligands[chain] > 0);
                 let usable = tally.usable[chain];
                 if usable > 0 && usable >= self.chain_minimum[chain] {
                     bits[chain / 64] |= 1_u64 << (chain % 64);
@@ -367,7 +369,8 @@ impl Cells {
                 cells.points.push([x, y, z, f32::from_bits(token as u32)]);
                 cells.prefix.push(counts);
                 starts[cell + 1] += 1;
-                let single = view.ligand[token] && view.chain_sizes[chain] == 1;
+                let single =
+                    view.ligand[token] && view.chain_sizes[chain] == 1 && view.chain_counted[chain];
                 if single {
                     cells.singles.push([x, y, z]);
                 }
@@ -522,8 +525,10 @@ impl Tallies {
             if share != old {
                 self.shares[chain] = share;
                 self.ligand_count = self.ligand_count + share.ligands - old.ligands;
-                self.ligand_chains =
-                    self.ligand_chains + u32::from(share.ligands > 0) - u32::from(old.ligands > 0);
+                if view.chain_counted[chain] {
+                    self.ligand_chains = self.ligand_chains + u32::from(share.ligands > 0)
+                        - u32::from(old.ligands > 0);
+                }
                 if share.retained != old.retained {
                     self.words[chain / 64] ^= 1_u64 << (chain % 64);
                     if view.chain_protein[chain] {
@@ -1107,6 +1112,7 @@ pub(crate) fn plan(
         None,
         None,
         Some(LIGAND_LIMITS),
+        None,
     )
 }
 
@@ -1126,8 +1132,15 @@ pub(crate) fn plan_with_chain_policy(
     chain_minimum: Option<&[u8]>,
     chain_protein: Option<&[u8]>,
     ligand_limits: Option<(u32, u32)>,
+    chain_counted: Option<&[u8]>,
 ) -> Result<CropPlans, String> {
     let mut view = View::read(positions, chains, ligand, usable, size, center_eligible)?;
+    if let Some(counted) = chain_counted {
+        if counted.len() != view.chain_sizes.len() || counted.iter().any(|&value| value > 1) {
+            return Err("Ligand chain budget mask must cover every chain ID".into());
+        }
+        view.chain_counted = counted.iter().map(|&value| value != 0).collect();
+    }
     (view.token_limit, view.chain_limit) = match ligand_limits {
         Some((tokens, chains)) if tokens < u32::MAX && chains < u32::MAX => (tokens, chains),
         Some(_) => return Err("Ligand crop limits must be below 2^32 - 1".into()),
