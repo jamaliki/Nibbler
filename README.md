@@ -56,7 +56,7 @@ uv pip install .
 
 Activate the environment with `source .venv/bin/activate` on macOS or Linux, or
 `.venv\Scripts\activate` on Windows. `python -m pip install .` is an equivalent fallback.
-For development, use the repository-local micromamba environment described below.
+For development, use the repository-local uv environment described below.
 
 Nibbler currently provides a Python API, not a command-line program. The commands under
 `tools/` and `benchmarks/` are repository-development utilities rather than installed
@@ -197,9 +197,8 @@ contracts are in the [Python API reference](docs/python-api.md).
 
 ## Development
 
-The only host prerequisite is
-[micromamba](https://mamba.readthedocs.io/en/latest/user_guide/micromamba.html). The
-environment is repository-local.
+Install uv and Rust 1.88 or newer with rustfmt and Clippy. The local bootstrap
+uses uv-managed Python 3.12.13.
 
 ```console
 make bootstrap
@@ -212,14 +211,14 @@ make release-artifacts
 Fetch and benchmark the hash-pinned PDB stress corpus:
 
 ```console
-micromamba run -p .mamba/nibbler-dev python -m tools.fetch_pdb_corpus
+uv run --no-sync python -m tools.fetch_pdb_corpus
 make pdb-stress
 ```
 
 Optionally build a correctness-trained, target-specific PGO wheel:
 
 ```console
-micromamba run -p .mamba/nibbler-dev python -m tools.build_pgo
+uv run --no-sync python -m tools.build_pgo
 ```
 
 This native optimization workflow writes a wheel and compiler/source/corpus fingerprint

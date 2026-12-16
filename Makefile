@@ -1,5 +1,4 @@
-DEV_PREFIX := $(CURDIR)/.mamba/nibbler-dev
-RUN := micromamba run -p $(DEV_PREFIX)
+RUN := uv run --no-sync
 
 .PHONY: bootstrap develop develop-release format lint typecheck test chem-data validation-data robustness docs check corpus benchmarks pdb-corpus pdb-stress schemas compile-schemas validate-fixtures release-metadata release-artifacts clean
 
@@ -13,7 +12,8 @@ TEST_DATA := env REDUCE3_CHEM_DATA=$(CHEM_DATA) NIBBLER_VALIDATION_CHEM_DATA=$(C
 PYTHON_LIBDIR = $(shell $(RUN) python -c "import sysconfig; print(sysconfig.get_config_var('LIBDIR'))")
 
 bootstrap:
-	micromamba create -y -p $(DEV_PREFIX) -f environment-dev.yml
+	test -x .venv/bin/python || uv venv --managed-python --python 3.12.13
+	uv pip install --python .venv/bin/python --requirement requirements-dev.txt
 
 develop:
 	$(RUN) maturin develop

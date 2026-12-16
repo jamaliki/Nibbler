@@ -19,9 +19,9 @@ for `DA`. Each component takes its GeoStd `data_X.cif` with the `_neutron` and `
 variants, its Monomer Library `X.cif`, and its CCD file wherever upstream has one.
 
 ```console
-micromamba run -p .mamba/nibbler-dev python -m tools.fetch_chem_data
+uv run --no-sync python -m tools.fetch_chem_data
 REDUCE3_CHEM_DATA=.cache/chem-data-v1 NIBBLER_VALIDATION_CHEM_DATA=.cache/chem-data-v1 \
-  NIBBLER_REQUIRE_CHEM_DATA=1 micromamba run -p .mamba/nibbler-dev python -m pytest
+  NIBBLER_REQUIRE_CHEM_DATA=1 uv run --no-sync python -m pytest
 ```
 
 The ignored cache is `.cache/chem-data-v1`. A warm, verified cache needs no network

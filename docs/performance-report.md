@@ -177,7 +177,7 @@ the portable release workflow. The tool:
    metadata to `dist-pgo/`.
 
 ```console
-micromamba run -p .mamba/nibbler-dev python -m tools.build_pgo
+uv run --no-sync python -m tools.build_pgo
 ```
 
 Profiles are never checked into Cargo configuration because they are coupled to the
@@ -202,9 +202,9 @@ The current implementation is gated by:
 
 ```console
 make check
-micromamba run -p .mamba/nibbler-dev python -m tools.build_pgo
+uv run --no-sync python -m tools.build_pgo
 PGO_WHEEL=$(find dist-pgo -name '*.whl' -print -quit)
-micromamba run -p .mamba/nibbler-dev python -m tools.qualify_release "$PGO_WHEEL"
+uv run --no-sync python -m tools.qualify_release "$PGO_WHEEL"
 python -m venv .cache/pgo-benchmark-env
 .cache/pgo-benchmark-env/bin/python -m pip install "$PGO_WHEEL" pyarrow
 .cache/pgo-benchmark-env/bin/python -m benchmarks.pdb_stress \

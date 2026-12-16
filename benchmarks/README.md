@@ -23,10 +23,10 @@ field boundaries, and any mismatch aborts the report. Nibbler must be a release 
 
 ```console
 make develop-release
-micromamba run -p .mamba/nibbler-dev python -m benchmarks.run --list
-micromamba run -p .mamba/nibbler-dev python -m benchmarks.run \
+uv run --no-sync python -m benchmarks.run --list
+uv run --no-sync python -m benchmarks.run \
   --file tests/fixtures/chemistry/ligand_ion_water.cif --json
-micromamba run -p .mamba/nibbler-dev python -m benchmarks.run \
+uv run --no-sync python -m benchmarks.run \
   --synthetic-rows 100000 --warmups 1 --samples 3
 ```
 
@@ -57,12 +57,12 @@ scientific fixture update must change the manifest deliberately and prove atom c
 and projected values agree across text CIF, gzip, and BinaryCIF.
 
 ```console
-micromamba run -p .mamba/nibbler-dev python -m tools.fetch_pdb_corpus
-micromamba run -p .mamba/nibbler-dev python -m benchmarks.pdb_stress \
+uv run --no-sync python -m tools.fetch_pdb_corpus
+uv run --no-sync python -m benchmarks.pdb_stress \
   --warmups 1 --samples 3
-micromamba run -p .mamba/nibbler-dev python -m benchmarks.pdb_stress \
+uv run --no-sync python -m benchmarks.pdb_stress \
   --formats all --warmups 1 --samples 3
-micromamba run -p .mamba/nibbler-dev python -m benchmarks.pdb_stress \
+uv run --no-sync python -m benchmarks.pdb_stress \
   --ids 6qnr 3j3q --formats cif --full-document --warmups 0 --samples 1
 ```
 
@@ -116,10 +116,10 @@ materialized:
 
 ```console
 mkdir -p benchmarks/results
-micromamba run -p .mamba/nibbler-dev python -m benchmarks.pdb_stress \
+uv run --no-sync python -m benchmarks.pdb_stress \
   --formats all --warmups 2 --samples 7 --full-document --json \
   > benchmarks/results/pdb-regression.json
-micromamba run -p .mamba/nibbler-dev python -m benchmarks.check_pdb_report \
+uv run --no-sync python -m benchmarks.check_pdb_report \
   benchmarks/results/pdb-regression.json
 ```
 

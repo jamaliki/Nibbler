@@ -13,7 +13,7 @@ make bootstrap
 make check
 ```
 
-`make bootstrap` creates `.mamba/nibbler-dev` from `environment-dev.yml`. The complete
+`make bootstrap` uses uv to set up `.venv` from `requirements-dev.txt`. The complete
 gate formats and lints Rust and Python, type-checks Python, builds the extension, runs
 unit, integration, robustness, documentation, corpus, schema, fixture, release-metadata,
 and benchmark checks.

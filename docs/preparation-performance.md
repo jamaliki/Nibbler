@@ -127,9 +127,9 @@ separate from kaveh-data's CCD-derived ligand atom features.
 ## Reproduction
 
 ```console
-micromamba run -p .mamba/nibbler-dev maturin develop --release
-micromamba run -p .mamba/nibbler-dev python -m tools.fetch_preparation_data
-micromamba run -p .mamba/nibbler-dev python benchmarks/preparation_cost.py \
+uv run --no-sync maturin develop --release
+uv run --no-sync python -m tools.fetch_preparation_data
+uv run --no-sync python benchmarks/preparation_cost.py \
   --workload product --ccd .cache/structure-preparation-v1/components.cif \
   --file .cache/structure-preparation-v1/4ndz.cif.gz --warmups 3 --samples 31
 ```

@@ -226,11 +226,11 @@ execution.
 
 ## 9. Required checks
 
-The repository-local micromamba environment is the only supported development runtime.
+Use the repository-local uv environment for local development.
 The `Makefile` is authoritative:
 
 ```console
-make bootstrap          # create .mamba/nibbler-dev
+make bootstrap          # set up .venv
 make develop            # build the development extension
 make format             # Rust and Python formatting
 make lint               # rustfmt, Clippy, Ruff
@@ -248,19 +248,19 @@ make check              # all gates plus benchmark smoke test
 Direct equivalents use the same environment and flags:
 
 ```console
-micromamba run -p .mamba/nibbler-dev cargo fmt --all -- --check
-micromamba run -p .mamba/nibbler-dev cargo clippy --all-targets \
+uv run --no-sync cargo fmt --all -- --check
+uv run --no-sync cargo clippy --all-targets \
   --no-default-features -- -D warnings
-micromamba run -p .mamba/nibbler-dev cargo test --no-default-features
-micromamba run -p .mamba/nibbler-dev cargo test --release \
+uv run --no-sync cargo test --no-default-features
+uv run --no-sync cargo test --release \
   --features robustness --test robustness
-micromamba run -p .mamba/nibbler-dev pytest
-micromamba run -p .mamba/nibbler-dev ruff format --check .
-micromamba run -p .mamba/nibbler-dev ruff check .
-micromamba run -p .mamba/nibbler-dev mypy --strict python benchmarks tools
-micromamba run -p .mamba/nibbler-dev env RUSTDOCFLAGS=-D warnings \
+uv run --no-sync pytest
+uv run --no-sync ruff format --check .
+uv run --no-sync ruff check .
+uv run --no-sync mypy --strict python benchmarks tools
+uv run --no-sync env RUSTDOCFLAGS=-D warnings \
   cargo doc --no-deps --no-default-features
-micromamba run -p .mamba/nibbler-dev python -m tools.verify_corpus
+uv run --no-sync python -m tools.verify_corpus
 ```
 
 Release archives are accepted only after `twine check --strict`, structural inspection,
@@ -287,7 +287,7 @@ Release benchmarks require `maturin develop --release`. Optional native PGO whee
 built per target and Python ABI with:
 
 ```console
-micromamba run -p .mamba/nibbler-dev python -m tools.build_pgo
+uv run --no-sync python -m tools.build_pgo
 ```
 
 PGO artifacts are fingerprinted performance builds, not portable release-matrix

@@ -18,8 +18,8 @@ used files once, and later access avoids rereads. A valid assembled CCD avoids a
 derived from the manifest. Small synthetic Rust tests need no network access.
 
 ```console
-micromamba run -p .mamba/nibbler-dev python -m tools.fetch_preparation_data
-NIBBLER_TEST_DATA_OFFLINE=1 micromamba run -p .mamba/nibbler-dev python -m pytest \
+uv run --no-sync python -m tools.fetch_preparation_data
+NIBBLER_TEST_DATA_OFFLINE=1 uv run --no-sync python -m pytest \
   tests/test_linked_products.py tests/test_conformer_selection.py
 ```
 
